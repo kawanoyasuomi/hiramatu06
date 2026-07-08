@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>学習室予約システム</title>
+  <!-- Tailwind CSS (スタイリング用) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons (アイコン用) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* スクロールバーのカスタマイズ */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* スマホでの横スワイプを滑らかにする設定 */
+    .smooth-scroll {
+      -webkit-overflow-scrolling: touch;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- ヘッダー -->
+  <header class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-md px-4 sm:px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+    <div class="flex items-center gap-3">
+      <div class="bg-white/20 p-2 rounded-lg shrink-0">
+        <i data-lucide="graduation-cap" class="w-7 h-7 sm:w-8 sm:h-8 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-wider">学習室予約システム</h1>
+        <p class="text-[11px] sm:text-xs text-blue-100">学習室の座席をタブレットやスマホから簡単に予約できます</p>
+      </div>
+    </div>
+    <!-- 今日の日付表示 -->
+    <div class="bg-white/10 px-4 py-1.5 rounded-xl backdrop-blur-sm border border-white/20 flex items-center gap-2 shrink-0">
+      <i data-lucide="calendar" class="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300"></i>
+      <span class="font-bold text-sm sm:text-lg" id="today-display">----年--月--日 (水)</span>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ (スマホでは縦1列、PCでは3:9 of 分割レイアウト) -->
+  <main class="flex-1 p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 max-w-7xl mx-auto w-full">
+    
+    <!-- 左側：入力・完了画面（幅を狭めてスマートに: lg:col-span-3） -->
+    <div class="lg:col-span-3 flex flex-col gap-6">
+      
+      <!-- 予約フォーム & 完了画面コンテナ -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex-1 flex flex-col justify-between min-h-[420px] lg:min-h-[500px]">
+        
+        <!-- 【入力フォームエリア】 -->
+        <div id="reservation-form-inner" class="space-y-5 flex-1 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+              <i data-lucide="pen-tool" class="w-5 h-5 text-blue-600"></i>
+              <h2 class="text-base sm:text-lg font-bold text-slate-950">予約を申し込む</h2>
+            </div>
+
+            <!-- ①名前を入力する -->
+            <div>
+              <label class="block text-sm sm:text-base font-bold text-slate-900 mb-1 flex items-center gap-1">
+                <span class="text-red-500 text-xs">◆</span> ① 名前
+              </label>
+              <input type="text" id="input-name" placeholder="※姓名を入力　例）鳥越　英樹" 
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder-slate-400 text-sm">
+            </div>
+
+            <!-- ①名前のすぐ下の注意書きエリア（青系のデザイン） -->
+            <div class="bg-blue-50 text-blue-900 p-3 sm:p-4 rounded-xl text-xs border border-blue-100 leading-relaxed">
+              <p class="font-bold mb-1 flex items-center gap-1 text-xs sm:text-sm text-blue-950">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-blue-600"></i>
+                名前の入力について
+              </p>
+              <p class="text-blue-800 text-[11px] sm:text-xs">
+                同姓が多いため、姓名をスペースを空けて入力してください。<br>例）鳥越　英樹
+              </p>
+            </div>
+
+            <!-- ②学年・学級を選ぶ（全6クラス構成） -->
+            <div>
+              <label class="block text-sm sm:text-base font-bold text-slate-900 mb-1 flex items-center gap-1">
+                <span class="text-red-500 text-xs">◆</span> ② 学年・学級
+              </label>
+              <select id="select-class" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white transition-all text-sm sm:text-base">
+                <option value="" disabled selected>学級を選択してください</option>
+                <option value="1の1">1の1</option>
+                <option value="1の2">1の2</option>
+                <option value="2の1">2の1</option>
+                <option value="2の2">2の2</option>
+                <option value="3の1">3の1</option>
+                <option value="3の2">3の2</option>
+              </select>
+            </div>
+
+            <!-- 利用希望日は裏連動（右側のカレンダーグリッドに集約） -->
+            <input type="hidden" id="input-date">
+
+            <!-- 席選択ガイド -->
+            <div class="bg-blue-50 text-blue-900 p-3 sm:p-4 rounded-xl text-xs border border-blue-100 leading-relaxed">
+              <p class="font-bold mb-1 flex items-center gap-1 text-xs sm:text-sm text-blue-950">
+                <i data-lucide="info" class="w-4 h-4 text-blue-600"></i>
+                座席の選び方
+              </p>
+              <p class="text-blue-800 text-[11px] sm:text-xs">
+                右側(スマホでは下)で希望日を選び、利用時間と座席をクリックして最後に一番下の「予約を確定する」を押してください。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 【完了表示エリア】 -->
+        <div id="success-message-container" class="hidden flex-1 flex flex-col justify-center items-center text-center py-6 px-2 space-y-5 my-auto">
+          <div class="bg-emerald-100 text-emerald-600 p-3.5 rounded-full animate-bounce">
+            <i data-lucide="check" class="w-10 h-12"></i>
+          </div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">申し込み完了！</h2>
+          <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 w-full shadow-inner">
+            <p id="success-details" class="text-sm sm:text-base font-extrabold text-slate-800 leading-loose">
+              予約 <span class="text-emerald-600">--月--日</span> <span class="text-emerald-600">--:--〜</span><br>（<span class="text-indigo-600">--座席</span>）に申し込みました
+            </p>
+          </div>
+          <button onclick="resetForm()" class="w-full bg-gradient-to-r from-slate-100 to-slate-200 hover:from-slate-200 hover:to-slate-300 text-slate-800 font-bold py-3 px-4 rounded-xl border border-slate-300 shadow-sm transition-all text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-4 h-4 text-slate-600"></i>
+            続けて別の予約を申し込む
+          </button>
+        </div>
+
+        <!-- 先生専用ログインボタン -->
+        <div class="pt-3 border-t border-slate-100 mt-5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-amber-500 shrink-0"></i>
+              <span class="text-[11px] sm:text-xs font-bold text-slate-700">先生専用 (管理用)</span>
+            </div>
+            <button id="btn-teacher-toggle" onclick="openTeacherModal()" 
+              class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1 cursor-pointer">
+              <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+              ログイン
+            </button>
+          </div>
+          <!-- ログイン中ステータス -->
+          <div id="teacher-status-bar" class="hidden mt-2.5 p-2 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between text-[10px] sm:text-[11px] text-emerald-800">
+            <span class="font-semibold flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+              先生モード有効中
+            </span>
+            <button onclick="logoutTeacher()" class="text-red-600 hover:underline font-bold">終了</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 右側：空き状況確認・予約確定画面（スマホでは下、PCでは右側幅9格: lg:col-span-9） -->
+    <div class="lg:col-span-9 flex flex-col gap-4">
+      
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col h-full justify-between">
+        <div>
+          <!-- 上部コントロール -->
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-3 mb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <i data-lucide="monitor-play" class="w-5.5 h-5.5 text-indigo-600 shrink-0"></i>
+              <!-- ③ 希望日 -->
+              <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1">
+                <span class="text-red-500 text-xs">◆</span> ③ 希望日（月〜金カレンダー）
+              </h2>
+            </div>
+            <!-- 選択した時間表示 -->
+            <div class="bg-slate-100 px-2.5 py-1 rounded-lg text-xs sm:text-sm text-slate-700 font-medium">
+              表示中：<span id="viewing-period" class="font-bold text-indigo-600">09:00〜10:00</span>
+            </div>
+          </div>
+
+          <!-- カレンダーの見出し曜日（横にビシッと揃うヘッダー） -->
+          <div class="grid grid-cols-5 gap-1.5 md:gap-2 text-center text-xs font-bold text-slate-500 mb-1 pb-1 border-b border-slate-100">
+            <div>月</div>
+            <div>火</div>
+            <div>水</div>
+            <div>木</div>
+            <div>金</div>
+          </div>
+
+          <!-- 指定日付のタブ切替ボタン（曜日列が縦に揃う複数行グリッド） -->
+          <div class="flex flex-col gap-2 mb-4" id="week-tabs-container">
+            <!-- JSで各週ごとの5列グリッドタブが自動生成されます -->
+          </div>
+
+          <!-- 学習室レイアウト図 -->
+          <div class="flex-1 flex flex-col justify-center bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-4 lg:p-6">
+            
+            <!-- ★④ 利用時間★ -->
+            <div class="mb-4">
+              <label class="block text-sm sm:text-base font-bold text-slate-900 mb-1.5 flex items-center gap-1">
+                <span class="text-red-500 text-xs">◆</span> ④ 利用時間
+              </label>
+              <div class="relative">
+                <select id="select-period" class="w-full pl-3.5 pr-10 py-2 sm:py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white transition-all text-sm sm:text-base appearance-none shadow-sm font-semibold text-slate-700">
+                  <!-- JSで日付選択に応じて選択肢が動的に挿入されます -->
+                </select>
+                <!-- 右側の時計アイコンボタン -->
+                <button type="button" onclick="triggerPeriodPicker()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors p-1" title="時間を選択する">
+                  <i data-lucide="clock" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="text-center text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 flex items-center justify-center gap-2">
+              <span>◀◀◀ 黒板 / 先生の机 ◀◀◀</span>
+            </div>
+
+            <!-- 座席マップエリア -->
+            <div class="w-full overflow-x-auto pb-3 smooth-scroll">
+              <!-- 40席用グリッド (4列、各10席、スマホでも潰れないよう最小幅680pxを確保) -->
+              <div class="grid grid-rows-4 gap-3 max-w-4xl mx-auto w-full min-w-[680px] px-1">
+                
+                <!-- A列 (a1〜a10) [前列] -->
+                <div class="grid grid-cols-10 gap-1.5">
+                  <div id="row-a" class="contents"></div>
+                </div>
+
+                <!-- B列 (b1〜b10) [中前列] -->
+                <div class="grid grid-cols-10 gap-1.5">
+                  <div id="row-b" class="contents"></div>
+                </div>
+
+                <!-- C列 (c1〜c10) [中後列] -->
+                <div class="grid grid-cols-10 gap-1.5">
+                  <div id="row-c" class="contents"></div>
+                </div>
+
+                <!-- D列 (d1〜d10) [後列] -->
+                <div class="grid grid-cols-10 gap-1.5">
+                  <div id="row-d" class="contents"></div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- スクロール案内表示 -->
+            <div class="text-center text-[10px] text-slate-400 font-semibold mb-3 lg:hidden flex items-center justify-center gap-1">
+              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+              <span>左右にスワイプすると全ての座席（1〜10番）が表示されます</span>
+            </div>
+
+            <!-- 現在選んでいる日付と利用時間・座席の大きくてわかりやすい「最終確認盤」 -->
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-3 mb-3 flex items-center justify-center gap-3 shadow-sm">
+              <div class="bg-blue-600 text-white p-1.5 rounded-lg shrink-0">
+                <i data-lucide="search" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+              </div>
+              <div class="text-center">
+                <span class="text-[10px] sm:text-xs font-bold text-slate-500 block uppercase tracking-wider">現在表示中の空き状況・選択内容</span>
+                <span id="selected-datetime-label" class="text-sm sm:text-lg font-extrabold text-blue-900">----年--月--日 (-) 09:00〜10:00</span>
+              </div>
+            </div>
+
+            <!-- 色の見方 -->
+            <div class="flex flex-wrap justify-center gap-3 sm:gap-6 mt-3 pt-3 border-t border-slate-200 text-[11px] sm:text-xs font-bold text-slate-600">
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 bg-white border border-slate-300 rounded-md"></span>
+                <span>空席</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 bg-red-100 border border-red-300 rounded-md"></span>
+                <span>予約済</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 bg-blue-500 border border-blue-600 rounded-md"></span>
+                <span>選択中</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 予約確定ボタン -->
+        <div class="mt-5 pt-3 border-t border-slate-100">
+          <button id="btn-submit" onclick="submitReservation()" 
+            class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg transform active:scale-[0.98] lg:hover:-translate-y-0.5 transition-all text-lg sm:text-xl flex items-center justify-center gap-2 sm:gap-3 cursor-pointer">
+            <i data-lucide="check-circle-2" class="w-6 h-6 sm:w-7 sm:h-7"></i>
+            予約を確定する
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- 先生用パスワード入力 モーダル -->
+  <div id="teacher-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 sm:p-6">
+      <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+        <h3 class="text-base sm:text-lg font-bold text-slate-950 flex items-center gap-2">
+          <i data-lucide="lock" class="w-5 h-5 text-indigo-600"></i>
+          管理者パスワード確認
+        </h3>
+        <button onclick="closeTeacherModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5.5 h-5.5"></i>
+        </button>
+      </div>
+      <div class="py-4">
+        <p class="text-xs sm:text-sm text-slate-600 mb-3 leading-relaxed">
+          パスワードを入力すると、誰が座席を予約しているか（氏名・学級）を確認できるようになります。
+        </p>
+        <p class="text-[11px] sm:text-xs text-amber-600 bg-amber-50 p-2.5 rounded-lg mb-4 border border-amber-100 flex items-center gap-1.5">
+          <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+          <span>初期パスワードは <strong>⚪︎⚪︎⚪︎⚪︎⚪︎</strong> です</span>
+        </p>
+        <input type="password" id="teacher-password-input" placeholder="パスワードを入力してください" 
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+        <div id="password-error" class="hidden mt-2 text-xs text-red-600 font-bold flex items-center gap-1">
+          <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>パスワードが正しくありません。</span>
+        </div>
+      </div>
+      <div class="flex gap-2.5 justify-end pt-2">
+        <button onclick="closeTeacherModal()" class="px-4 py-2 text-xs sm:text-sm font-bold text-slate-500 hover:bg-slate-100 rounded-lg transition-all cursor-pointer">
+          キャンセル
+        </button>
+        <button onclick="submitTeacherPassword()" class="px-4.5 py-2 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-all cursor-pointer">
+          確認する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- アプリ通知用トーストメッセージ -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4"></div>
+
+  <!-- JavaScript制御部 -->
+  <script>
+    const SEATS_PER_ROW = 10;
+    const ROWS = ['a', 'b', 'c', 'd']; 
+    const PASS_CODE = "12345"; 
+
+    // ★ご指定の希望日程リスト（午前・午後の制限仕様付き）
+    const TARGET_DATES = [
+      // 7月22日〜24日
+      { date: "2026-07-22", limit: "all" },
+      { date: "2026-07-23", limit: "all" },
+      { date: "2026-07-24", limit: "all" },
+      // 7月27日〜31日
+      { date: "2026-07-27", limit: "all" },
+      { date: "2026-07-28", limit: "all" },
+      { date: "2026-07-29", limit: "all" },
+      { date: "2026-07-30", limit: "all" },
+      { date: "2026-07-31", limit: "all" },
+      // 8月4日〜7日 (8/3と8/6は無し、8/7は午前のみ)
+      { date: "2026-08-04", limit: "all" },
+      { date: "2026-08-05", limit: "all" },
+      { date: "2026-08-07", limit: "am" }, // 午前のみ
+      // 8月10日 (お盆期間前)
+      { date: "2026-08-10", limit: "all" },
+      // 8月18日〜20日
+      { date: "2026-08-18", limit: "all" },
+      { date: "2026-08-19", limit: "all" },
+      { date: "2026-08-20", limit: "all" },
+      // 8月24日〜28日 (24, 25, 26, 28は午後のみ)
+      { date: "2026-08-24", limit: "pm" }, // 午後のみ
+      { date: "2026-08-25", limit: "pm" }, // 午後のみ
+      { date: "2026-08-26", limit: "pm" }, // 午後のみ
+      { date: "2026-08-27", limit: "all" },
+      { date: "2026-08-28", limit: "pm" }, // 午後のみ
+      // 8月31日
+      { date: "2026-08-31", limit: "all" }
+    ];
+
+    let selectedDate = ""; 
+    let selectedPeriod = "09:00〜10:00"; 
+    let selectedSeat = ""; 
+    let isTeacherMode = false; 
+
+    let reservations = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      
+      const now = new Date();
+      document.getElementById('today-display').textContent = formatDateWithDay(now);
+
+      // 初期選択日としてリストの最初の日にちを設定
+      selectedDate = TARGET_DATES[0].date;
+      document.getElementById('input-date').value = selectedDate;
+
+      // 日付タブの生成 & 利用時間の初期設定
+      generateCalendarGrid();
+      const initialLimit = TARGET_DATES[0].limit;
+      updatePeriodSelectOptions(initialLimit);
+
+      buildSeatMap();
+
+      document.getElementById('input-date').addEventListener('change', (e) => {
+        handleDateSelection(e.target.value);
+      });
+
+      document.getElementById('select-period').addEventListener('change', (e) => {
+        selectedPeriod = e.target.value;
+        document.getElementById('viewing-period').textContent = selectedPeriod;
+        updateView();
+      });
+
+      fetchReservationsFromGAS();
+    });
+
+    // 日付選択時の統合ハンドラー
+    function handleDateSelection(dateStr) {
+      selectedDate = dateStr;
+      document.getElementById('input-date').value = dateStr;
+      
+      // 対象日付の午前・午後制限を調べる
+      const config = TARGET_DATES.find(d => d.date === dateStr);
+      const limit = config ? config.limit : "all";
+      
+      // 利用時間枠の動的更新
+      updatePeriodSelectOptions(limit);
+      updateActiveTabStyles(dateStr);
+      updateView();
+    }
+
+    // 日付選択に応じて利用時間セレクトボックスの選択肢を動的に絞り込む
+    function updatePeriodSelectOptions(limit) {
+      const periodSelect = document.getElementById('select-period');
+      const currentVal = periodSelect.value;
+      periodSelect.innerHTML = "";
+
+      let allowedPeriods = [];
+      if (limit === "am") {
+        // ★ 09:00 〜 13:00（午前のみ）
+        allowedPeriods = ["09:00〜10:00", "10:00〜11:00", "11:00〜12:00", "12:00〜13:00"];
+      } else if (limit === "pm") {
+        // ★ 13:00 〜 16:00（午後のみ・16:00〜17:00枠を削除）
+        allowedPeriods = ["13:00〜14:00", "14:00〜15:00", "15:00〜16:00"];
+      } else {
+        // ★ 通常日（16:00〜17:00枠を削除）
+        allowedPeriods = [
+          "09:00〜10:00", "10:00〜11:00", "11:00〜12:00", "12:00〜13:00",
+          "13:00〜14:00", "14:00〜15:00", "15:00〜16:00"
+        ];
+      }
+
+      allowedPeriods.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        periodSelect.appendChild(opt);
+      });
+
+      // 以前選んでいた時間が、変更後の選択肢の中にあれば維持、なければその中の最初の時間に自動切替
+      if (allowedPeriods.includes(currentVal)) {
+        periodSelect.value = currentVal;
+        selectedPeriod = currentVal;
+      } else {
+        periodSelect.value = allowedPeriods[0];
+        selectedPeriod = allowedPeriods[0];
+      }
+
+      document.getElementById('viewing-period').textContent = selectedPeriod;
+    }
+
+    // アイコンクリックで利用希望日の日付選択を呼び出す
+    function triggerDatePicker() {
+      const dateInput = document.getElementById('input-date');
+      if (dateInput) {
+        try {
+          dateInput.showPicker();
+        } catch (e) {
+          dateInput.focus();
+        }
+      }
+    }
+
+    // アイコンクリックで利用時間のセレクトボックスを呼び出す
+    function triggerPeriodPicker() {
+      const periodSelect = document.getElementById('select-period');
+      if (periodSelect) {
+        try {
+          periodSelect.showPicker();
+        } catch (e) {
+          periodSelect.focus();
+        }
+      }
+    }
+
+    // YYYY-MM-DDを日本語表記(曜日付)に変換する関数
+    function formatJapaneseDateString(dateStr) {
+      if (!dateStr) return "";
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      
+      const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      const dayOfWeek = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+      return `${parts[0]}年${parts[1]}月${parts[2]}日 (${dayOfWeek})`;
+    }
+
+    // 予約完了メッセージ用のシンプルな「月日」変換
+    function formatSuccessMessageDate(dateStr) {
+      if (!dateStr) return "";
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const month = parseInt(parts[1], 10);
+      const day = parseInt(parts[2], 10);
+      return `${month}月${day}日`;
+    }
+
+    function formatDateWithDay(dateObj) {
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      const dayOfWeek = ["日", "月", "火", "水", "木", "金", "土"][dateObj.getDay()];
+      return `${year}年${month}月${day}日 (${dayOfWeek})`;
+    }
+
+    // 日付文字列からその週の「月曜日」の日付を割り出す補助関数
+    function getMondayDateString(dateStr) {
+      const parts = dateStr.split('-');
+      const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1); // 月曜日の日付を割り出し
+      const monday = new Date(d.setDate(diff));
+      return monday.toISOString().split('T')[0];
+    }
+
+    // 指定日カレンダーを週ごとにグループ分けして5列（月〜金）で描画
+    function generateCalendarGrid() {
+      const container = document.getElementById('week-tabs-container');
+      container.innerHTML = "";
+
+      // 1. 各日付を所属する月曜日の日付ごとにグループ化する
+      const weeksMap = {};
+      TARGET_DATES.forEach(item => {
+        const mondayKey = getMondayDateString(item.date);
+        if (!weeksMap[mondayKey]) {
+          weeksMap[mondayKey] = [];
+        }
+        weeksMap[mondayKey].push(item);
+      });
+
+      // 2. 時系列に並べるために月曜日キーをソ措
+      const sortedMondayKeys = Object.keys(weeksMap).sort();
+
+      // 3. 週ごとに grid 行を組み立てる
+      sortedMondayKeys.forEach(mondayStr => {
+        const weekRow = document.createElement('div');
+        weekRow.className = "grid grid-cols-5 gap-1.5 md:gap-2";
+
+        const weekDates = weeksMap[mondayStr];
+
+        // 各曜日（月曜〜金曜）を順に走査し、適合する日にちがあればボタン、なければ空白を描画
+        for (let dayIndex = 1; dayIndex <= 5; dayIndex++) {
+          const matchedItem = weekDates.find(item => {
+            const parts = item.date.split('-');
+            const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            return d.getDay() === dayIndex;
+          });
+
+          if (matchedItem) {
+            const parts = matchedItem.date.split('-');
+            const monthNum = parseInt(parts[1], 10);
+            const dayNum = parseInt(parts[2], 10);
+            const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            const dayOfWeek = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+
+            const btn = document.createElement('button');
+            btn.id = `tab-${matchedItem.date}`;
+            btn.type = "button";
+            btn.onclick = () => handleDateSelection(matchedItem.date);
+
+            const isInitialActive = matchedItem.date === selectedDate;
+            btn.className = `w-full flex flex-col items-center justify-center py-1.5 sm:py-2.5 px-0.5 rounded-xl border transition-all cursor-pointer ${
+              isInitialActive 
+              ? "bg-indigo-600 border-indigo-600 text-white shadow-md scale-102" 
+              : "bg-white border-slate-200 hover:border-slate-300"
+            }`;
+
+            // 午前のみ・午後のみの分かりやすい視覚バッジ
+            let limitBadge = "";
+            if (matchedItem.limit === "am") {
+              limitBadge = `<span class="text-[8px] sm:text-[9px] bg-sky-100 text-sky-800 px-1 py-0.5 rounded mt-0.5 font-bold">午前のみ</span>`;
+            } else if (matchedItem.limit === "pm") {
+              limitBadge = `<span class="text-[8px] sm:text-[9px] bg-indigo-100 text-indigo-900 px-1 py-0.5 rounded mt-0.5 font-bold">午後のみ</span>`;
+            }
+
+            btn.innerHTML = `
+              <span class="text-xs sm:text-sm uppercase font-extrabold tracking-wider ${isInitialActive ? 'text-white/80' : 'text-slate-400'}">${monthNum}/${dayNum}</span>
+              <span class="text-xs sm:text-sm font-bold leading-none mt-0.5 ${isInitialActive ? 'text-white' : 'text-slate-700'}">(${dayOfWeek})</span>
+              ${limitBadge}
+            `;
+
+            weekRow.appendChild(btn);
+          } else {
+            // 該当日に該当しない曜日枠は綺麗な余白（プレースホルダー）
+            const emptyCell = document.createElement('div');
+            emptyCell.className = "w-full border border-dashed border-slate-100 rounded-xl bg-slate-50/30 min-h-[50px] sm:min-h-[60px]";
+            weekRow.appendChild(emptyCell);
+          }
+        }
+
+        container.appendChild(weekRow);
+      });
+    }
+
+    function selectTabByDate(dateStr) {
+      const targetTab = document.getElementById(`tab-${dateStr}`);
+      if (targetTab) {
+        updateActiveTabStyles(dateStr);
+      } else {
+        updateActiveTabStyles(null);
+      }
+    }
+
+    // 各タブのアクティブ状態のトグル
+    function updateActiveTabStyles(activeDateStr) {
+      const tabs = document.querySelectorAll('#week-tabs-container button');
+      tabs.forEach(tab => {
+        const isTarget = tab.id === `tab-${activeDateStr}`;
+        const labelSpan = tab.querySelector('span:nth-child(1)');
+        const daySpan = tab.querySelector('span:nth-child(2)');
+
+        if (isTarget) {
+          tab.className = "w-full flex flex-col items-center justify-center py-1.5 sm:py-2.5 px-0.5 rounded-xl border transition-all cursor-pointer bg-indigo-600 border-indigo-600 text-white shadow-md scale-102";
+          if (labelSpan) labelSpan.className = "text-xs sm:text-sm uppercase font-extrabold tracking-wider text-white/80";
+          if (daySpan) daySpan.className = "text-xs sm:text-sm font-bold leading-none mt-0.5 text-white";
+        } else {
+          tab.className = "w-full flex flex-col items-center justify-center py-1.5 sm:py-2.5 px-0.5 rounded-xl border transition-all cursor-pointer bg-white border-slate-200 hover:border-slate-300";
+          if (labelSpan) labelSpan.className = "text-xs sm:text-sm uppercase font-extrabold tracking-wider text-slate-400";
+          if (daySpan) daySpan.className = "text-xs sm:text-sm font-bold leading-none mt-0.5 text-slate-700";
+        }
+      });
+    }
+
+    function buildSeatMap() {
+      ROWS.forEach(row => {
+        const container = document.getElementById(`row-${row}`);
+        container.innerHTML = "";
+
+        for (let i = 1; i <= SEATS_PER_ROW; i++) {
+          const seatId = `${row}${i}`;
+          const btn = document.createElement('button');
+          btn.id = `seat-${seatId}`;
+          btn.type = "button";
+          btn.onclick = () => selectSeat(seatId);
+          btn.className = "aspect-square rounded-lg border border-slate-200 bg-white shadow-sm flex flex-col justify-between p-1 hover:border-blue-400 hover:shadow transition-all relative overflow-hidden group cursor-pointer";
+          
+          btn.innerHTML = `
+            <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 group-hover:text-blue-500 uppercase">${seatId}</span>
+            <div class="text-[8px] sm:text-[9px] leading-tight font-bold text-slate-700 text-center w-full truncate" id="occupant-${seatId}">空席</div>
+          `;
+          
+          container.appendChild(btn);
+        }
+      });
+      updateView();
+    }
+
+    function selectSeat(seatId) {
+      const activeReservations = getReservationsForCurrentDateTime();
+      const existing = activeReservations.find(r => r.seatId === seatId);
+
+      if (existing) {
+        showToast("この座席は既に予約されています。別の座席を選んでください。", "warning");
+        return;
+      }
+
+      selectedSeat = seatId;
+      updateView();
+    }
+
+    // 特定の日付・時間帯の予約を取得
+    function getReservationsForCurrentDateTime() {
+      return reservations.filter(r => r.date === selectedDate && r.period === selectedPeriod);
+    }
+
+    function updateView() {
+      // 選択中の日付と時間帯ラベルの更新
+      const datetimeLabel = document.getElementById('selected-datetime-label');
+      if (datetimeLabel) {
+        const seatText = selectedSeat ? ` / 座席 ${selectedSeat.toUpperCase()}` : " / 座席 未選択";
+        datetimeLabel.textContent = `${formatJapaneseDateString(selectedDate)} ${selectedPeriod}${seatText}`;
+      }
+
+      const activeReservations = getReservationsForCurrentDateTime();
+
+      ROWS.forEach(row => {
+        for (let i = 1; i <= SEATS_PER_ROW; i++) {
+          const seatId = `${row}${i}`;
+          const seatBtn = document.getElementById(`seat-${seatId}`);
+          const occupantDiv = document.getElementById(`occupant-${seatId}`);
+          
+          if (!seatBtn || !occupantDiv) continue;
+
+          const booking = activeReservations.find(r => r.seatId === seatId);
+
+          if (booking) {
+            seatBtn.className = "aspect-square rounded-lg border border-red-300 bg-red-50/70 shadow-sm flex flex-col justify-between p-1 transition-all relative overflow-hidden";
+            
+            if (isTeacherMode) {
+              occupantDiv.textContent = `${booking.className}\n${booking.name}`;
+              occupantDiv.className = "text-[7.5px] sm:text-[8px] leading-tight font-bold text-red-700 text-center w-full whitespace-pre-line";
+            } else {
+              occupantDiv.textContent = "予約済";
+              occupantDiv.className = "text-[8px] sm:text-[9px] font-bold text-red-500 text-center w-full";
+            }
+          } else if (seatId === selectedSeat) {
+            seatBtn.className = "aspect-square rounded-lg border border-blue-600 bg-blue-500 shadow-md flex flex-col justify-between p-1 transition-all relative overflow-hidden text-white scale-105 z-10";
+            occupantDiv.textContent = "選択中";
+            occupantDiv.className = "text-[8px] sm:text-[9px] font-bold text-blue-100 text-center w-full";
+            
+            const idSpan = seatBtn.querySelector('span');
+            if (idSpan) idSpan.className = "text-[9px] sm:text-[10px] font-bold text-blue-200 uppercase";
+          } else {
+            seatBtn.className = "aspect-square rounded-lg border border-slate-200 bg-white shadow-sm flex flex-col justify-between p-1 hover:border-blue-400 hover:shadow hover:scale-[1.02] transition-all relative overflow-hidden group cursor-pointer";
+            occupantDiv.textContent = "空席";
+            occupantDiv.className = "text-[8px] sm:text-[9px] font-semibold text-slate-400 text-center w-full";
+
+            const idSpan = seatBtn.querySelector('span');
+            if (idSpan) idSpan.className = "text-[9px] sm:text-[10px] font-bold text-slate-400 group-hover:text-blue-500 uppercase";
+          }
+        }
+      });
+    }
+
+    function submitReservation() {
+      const nameInput = document.getElementById('input-name');
+      const classSelect = document.getElementById('select-class');
+      
+      const name = nameInput.value.trim();
+      const className = classSelect.value;
+
+      if (!name) {
+        showToast("名前を入力してください。", "error");
+        nameInput.focus();
+        return;
+      }
+
+      // フルネーム入力チェック：姓と名がスペースで区切られているかチェック
+      const spaceIndex = name.indexOf(' ');
+      const zenkakuSpaceIndex = name.indexOf('　');
+      if (spaceIndex === -1 && zenkakuSpaceIndex === -1) {
+        showToast("名前は「姓」と「名」の間にスペースを空けて、フルネームで入力してください（例：鳥越 英樹）。", "error");
+        nameInput.focus();
+        return;
+      }
+      
+      // 前後のスペースのみが入力された、あるいは片方しか文字がない状態を防ぐチェック
+      const nameParts = name.split(/[\s　]+/);
+      if (nameParts.length < 2 || nameParts[0] === "" || nameParts[1] === "") {
+        showToast("名前はフルネーム（姓と名）で正しく入力してください。", "error");
+        nameInput.focus();
+        return;
+      }
+
+      if (!className) {
+        showToast("学年・学級を選択してください。", "error");
+        classSelect.focus();
+        return;
+      }
+      if (!selectedDate) {
+        showToast("カレンダーから希望日を選択してください。", "error");
+        return;
+      }
+      if (!selectedPeriod) {
+        showToast("利用時間を選択してください。", "error");
+        return;
+      }
+      if (!selectedSeat) {
+        showToast("座席表から希望する席（空席）を選択してください。", "error");
+        return;
+      }
+
+      const newReservation = {
+        name: name,
+        className: className,
+        date: selectedDate,
+        period: selectedPeriod,
+        seatId: selectedSeat,
+        timestamp: new Date().toLocaleString('ja-JP')
+      };
+
+      saveToGAS(newReservation);
+
+      reservations.push(newReservation);
+      
+      showToast(`${selectedSeat.toUpperCase()}席の予約を登録しました。`, "success");
+      
+      // 申し込み完了画面用テキストの反映と表示の切り替え処理
+      const formattedDate = formatSuccessMessageDate(selectedDate);
+      const successDetails = document.getElementById('success-details');
+      successDetails.innerHTML = `予約 <span class="text-blue-600 font-extrabold">${formattedDate}</span><br><span class="text-indigo-600 font-extrabold">${selectedPeriod}</span><br>座席 <span class="text-emerald-600 font-extrabold">${selectedSeat.toUpperCase()}</span> に申し込みました`;
+      
+      // 入力フォームを非表示にし、確定カードを表示
+      document.getElementById('reservation-form-inner').classList.add('hidden');
+      document.getElementById('success-message-container').classList.remove('hidden');
+
+      // 続けて同じ人が予約を申し込めるよう、名前と学級の入力はそのまま残します
+      selectedSeat = "";
+      
+      updateView();
+
+      // スマホでは申し込み完了時に一番上まで滑らかにスクロール移動して結果を見せる
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 申し込み完了画面から予約入力フォームに戻るリセット処理
+    function resetForm() {
+      document.getElementById('reservation-form-inner').classList.remove('hidden');
+      document.getElementById('success-message-container').classList.add('hidden');
+    }
+
+    // モーダル処理
+    function openTeacherModal() {
+      document.getElementById('teacher-modal').classList.remove('hidden');
+      document.getElementById('teacher-password-input').value = "";
+      document.getElementById('password-error').classList.add('hidden');
+      document.getElementById('teacher-password-input').focus();
+    }
+
+    function closeTeacherModal() {
+      document.getElementById('teacher-modal').classList.add('hidden');
+    }
+
+    function submitTeacherPassword() {
+      const pw = document.getElementById('teacher-password-input').value;
+      if (pw === PASS_CODE) {
+        isTeacherMode = true;
+        closeTeacherModal();
+        showToast("先生モードに切り替えました。予約者の名前と学級を表示します。", "success");
+        
+        document.getElementById('btn-teacher-toggle').classList.add('hidden');
+        document.getElementById('teacher-status-bar').classList.remove('hidden');
+        
+        updateView();
+      } else {
+        document.getElementById('password-error').classList.remove('hidden');
+      }
+    }
+
+    function logoutTeacher() {
+      isTeacherMode = false;
+      document.getElementById('btn-teacher-toggle').classList.remove('hidden');
+      document.getElementById('teacher-status-bar').classList.add('hidden');
+      showToast("通常モード（プライバシー保護状態）に戻りました。", "info");
+      updateView();
+    }
+
+    // トースト表示処理
+    function showToast(message, type = "success") {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      let bgColor = "bg-white border-emerald-200 text-emerald-800";
+      let icon = "check-circle";
+      
+      if (type === "error") {
+        bgColor = "bg-red-50 border-red-200 text-red-800";
+        icon = "alert-triangle";
+      } else if (type === "warning") {
+        bgColor = "bg-amber-50 border-amber-200 text-amber-800";
+        icon = "alert-circle";
+      } else if (type === "info") {
+        bgColor = "bg-blue-50 border-blue-200 text-blue-800";
+        icon = "info";
+      }
+
+      toast.className = `${bgColor} border p-3.5 sm:p-4 rounded-xl shadow-lg flex items-start gap-2.5 transition-all duration-300 transform translate-y-4 opacity-0`;
+      toast.innerHTML = `
+        <i data-lucide="${icon}" class="w-5 h-5 flex-shrink-0"></i>
+        <div class="text-xs sm:text-sm font-semibold">${message}</div>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      }, 10);
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-12', 'opacity-0', 'pointer-events-none');
+        setTimeout(() => {
+          toast.remove();
+        }, 300);
+      }, 4000);
+    }
+
+    // =========================================================
+    // ★重要★ ここにコピーした「ウェブアプリのURL」を貼り付けます
+    // =========================================================
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxOjNcLqwbJfEyww1ctT8lLYiLXq_GRFm9TXCE6yv2182DLhiaIbJs2xlcg7Zr_p-xn/exec"; 
+
+    function fetchReservationsFromGAS() {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("ここにウェブアプリのURL")) {
+        // 仮データの設定
+        reservations = [
+          { name: "鳥越 英樹", className: "2の1", date: "2026-07-22", period: "09:00〜10:00", seatId: "a3", timestamp: "2026/06/26" },
+          { name: "佐藤 花子", className: "1の2", date: "2026-07-22", period: "09:00〜10:00", seatId: "b5", timestamp: "2026/06/26" },
+          { name: "鈴木 健二", className: "3の1", date: "2026-08-07", period: "11:00〜12:00", seatId: "c2", timestamp: "2026/06/26" },
+          { name: "田中 莉香", className: "3の2", date: "2026-08-24", period: "14:00〜15:00", seatId: "b2", timestamp: "2026/06/26" }
+        ];
+        updateView();
+        return;
+      }
+
+      fetch(GAS_WEB_APP_URL + "?action=read")
+        .then(response => response.json())
+        .then(data => {
+          if (data && Array.isArray(data)) {
+            reservations = data;
+            updateView();
+          }
+        })
+        .catch(err => {
+          console.error("データ読み込みエラー:", err);
+          showToast("スプレッドシートからのデータ読み込みに失敗しました。", "error");
+        });
+    }
+
+    function saveToGAS(newRes) {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("ここにウェブアプリのURL")) {
+        console.log("GAS_WEB_APP_URL が設定されていないため、ローカルのみで仮予約が保存されました。", newRes);
+        return;
+      }
+
+      const formData = new URLSearchParams();
+      formData.append("action", "create");
+      formData.append("name", newRes.name);
+      formData.append("className", newRes.className);
+      formData.append("date", newRes.date);
+      formData.append("period", newRes.period);
+      formData.append("seatId", newRes.seatId);
+
+      const postWithRetry = (url, data, retries = 5, delay = 1000) => {
+        return fetch(url, {
+          method: "POST",
+          body: data,
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+          }
+        }).catch(err => {
+          if (retries > 0) {
+            return new Promise(resolve => setTimeout(resolve, delay))
+              .then(() => postWithRetry(url, data, retries - 1, delay * 2));
+          }
+          throw err;
+        });
+      };
+
+      postWithRetry(GAS_WEB_APP_URL, formData)
+        .then(response => response.json())
+        .then(res => {
+          if (res.status === "success") {
+            showToast("スプレッドシートへの保存が完了しました。", "success");
+            fetchReservationsFromGAS();
+          } else {
+            showToast("スプレッドシートへの保存でエラーが発生しました。", "error");
+          }
+        })
+        .catch(err => {
+          console.error("保存失敗:", err);
+          showToast("インターネットへの接続, またはスプレッドシート保存に失敗しました。", "error");
+        });
+    }
+  </script>
+</body>
+</html>
